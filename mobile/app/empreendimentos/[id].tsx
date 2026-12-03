@@ -159,7 +159,7 @@ export default function EmpreendimentoEditorScreen() {
             />
           </View>
 
-          {!isNew && routes.length > 0 ? (
+          {!isNew ? (
             <View style={[styles.routeCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <View style={styles.routeCardHeader}>
                 <View style={styles.routeCardTitleWrap}>
@@ -185,6 +185,13 @@ export default function EmpreendimentoEditorScreen() {
                   <Ionicons name="chevron-forward" size={18} color={colors.textLight} />
                 </Pressable>
               ))}
+              <Pressable
+                style={[styles.newRouteButton, { borderColor: colors.primary }]}
+                onPress={() => router.push({ pathname: '/rotas/nova', params: { empreendimentoId: id } })}
+              >
+                <Ionicons name="add-circle-outline" size={17} color={colors.primary} />
+                <Text style={[styles.newRouteText, { color: colors.primary }]}>Criar nova rotina</Text>
+              </Pressable>
             </View>
           ) : null}
 
@@ -238,6 +245,8 @@ const styles = StyleSheet.create({
   routeRowText: { flex: 1 },
   routeName: { fontSize: 13.5, fontWeight: '600' },
   routeMeta: { fontSize: 11.5, marginTop: 2 },
+  newRouteButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderWidth: 1.5, borderRadius: 9, paddingVertical: 9, marginTop: 4 },
+  newRouteText: { fontSize: 13, fontWeight: '700' },
   hint: { fontSize: 12, lineHeight: 17 },
   footer: { borderTopWidth: 1, padding: 16 },
   saveBtn: {

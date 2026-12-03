@@ -173,6 +173,17 @@ export default function NewInspectionScreen() {
     setSelectedItems((prev) => (prev.size === totalItemsAll ? new Set() : new Set(areaItemIdsAll)));
   };
 
+  const applySuggestedOrder = () => {
+    if (!selectedRoute) return;
+    const position = new Map<string, number>();
+    for (const stop of selectedRoute.stops) {
+      for (const area of stop.areas) position.set(area.areaId, stop.position);
+    }
+    setAreas((current) => [...current].sort(
+      (a, b) => (position.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (position.get(b.id) ?? Number.MAX_SAFE_INTEGER),
+    ));
+  };
+
   const areaItemIdsAll = areas.flatMap(areaItemIds);
   const totalItemsAll = areaItemIdsAll.length;
 
@@ -393,6 +404,15 @@ export default function NewInspectionScreen() {
             } · {selectedItems.size} itens
           </Text>
         </Pressable>
+        {selectedRoute ? (
+          <Pressable
+            style={[styles.suggestedOrderButton, { borderColor: colors.primary, backgroundColor: colors.primaryLight }]}
+            onPress={applySuggestedOrder}
+          >
+            <Ionicons name="swap-vertical-outline" size={17} color={colors.primary} />
+            <Text style={[styles.suggestedOrderText, { color: colors.primary }]}>Aplicar ordem sugerida da rotina</Text>
+          </Pressable>
+        ) : null}
 
         {areas.map((area) => {
           const expanded = expandedArea === area.id;
@@ -518,6 +538,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   empEmptyText: { fontSize: 14, fontWeight: '600' },
+  suggestedOrderButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderWidth: 1.5, borderRadius: 9, paddingVertical: 10 },
+  suggestedOrderText: { fontSize: 13, fontWeight: '700' },
   datePicker: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -675,7 +675,7 @@ export default function InspectionDetailScreen() {
           <View style={[styles.routeContext, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Ionicons name="repeat-outline" size={16} color={colors.primary} />
             <Text style={[styles.routeContextText, { color: colors.textSecondary }]}>
-              Ordem sugerida da rotina · início e fim na Portaria
+              Ordem sugerida da rotina · início na Portaria; encerra na última parada
             </Text>
           </View>
         ) : null}
@@ -760,6 +760,14 @@ export default function InspectionDetailScreen() {
         stickySectionHeadersEnabled
         contentContainerStyle={styles.listContent}
         keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={
+          inspection.routeId ? (
+            <View style={[styles.stopBoundary, { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+              <Ionicons name="play-circle-outline" size={17} color={colors.white} />
+              <Text style={styles.stopBoundaryText}>Parada inicial · Portaria (início)</Text>
+            </View>
+          ) : null
+        }
         ListFooterComponent={listFooter}
         ListEmptyComponent={
           <Text style={[styles.noItems, { color: colors.textSecondary }]}>
@@ -993,6 +1001,18 @@ const styles = StyleSheet.create({
   stopHeaderText: { flex: 1, gap: 2 },
   stopHeaderTitle: { fontSize: 13.5, fontWeight: '800' },
   stopHeaderMeta: { fontSize: 11.5 },
+  stopBoundary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginTop: 12,
+    marginBottom: 2,
+  },
+  stopBoundaryText: { color: '#fff', fontSize: 13.5, fontWeight: '800' },
   itemCard: { borderRadius: 12, padding: 14, borderWidth: 1, marginBottom: 12 },
   itemHeadRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
   itemNum: { fontSize: 12, fontWeight: '700' },
