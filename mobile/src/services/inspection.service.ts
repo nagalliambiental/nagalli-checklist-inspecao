@@ -331,9 +331,10 @@ export class InspectionService {
       ),
     );
     inspection.areas = await this.db.getAllAsync<InspectionArea>(
-      `SELECT area_id AS id, area_name AS name, position, stop_position AS "stopPosition",
-              stop_name AS "stopName", visited_at AS "visitedAt"
-       WHERE inspection_id = ? ORDER BY position`,
+       `SELECT area_id AS id, area_name AS name, position, stop_position AS "stopPosition",
+               stop_name AS "stopName", visited_at AS "visitedAt"
+        FROM inspection_areas
+        WHERE inspection_id = ? ORDER BY position`,
       [id],
     );
     return inspection;
@@ -355,6 +356,7 @@ export class InspectionService {
       inspection.areas = await this.db.getAllAsync<any>(
         `SELECT area_id AS id, area_name AS name, position, stop_position AS "stopPosition",
                 stop_name AS "stopName", visited_at AS "visitedAt"
+         FROM inspection_areas
          WHERE inspection_id = ? ORDER BY position`,
         [row.id],
       );
