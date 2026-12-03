@@ -93,14 +93,18 @@ export default function EmpreendimentoEditorScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['bottom']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.brandRow}>
-            <Pressable onPress={() => router.back()} hitSlop={10} style={styles.backBtn}>
+            <Pressable
+              onPress={() => router.back()}
+              hitSlop={10}
+              style={[styles.backBtn, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}
+            >
               <Ionicons name="chevron-back" size={24} color={colors.text} />
             </Pressable>
             <AppLogo size={36} rounded={8} />
@@ -226,12 +230,18 @@ export default function EmpreendimentoEditorScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   loader: { marginTop: 48 },
-  content: { padding: 16, paddingBottom: 32, gap: 14 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  backBtn: { paddingRight: 2 },
+  content: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 32, gap: 14 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, marginBottom: 2 },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   brandTitles: { flex: 1, gap: 2 },
-  title: { fontSize: 18, fontWeight: '700' },
-  subtitle: { fontSize: 12.5, lineHeight: 17 },
+  title: { fontSize: 18, fontWeight: '800', letterSpacing: -0.2 },
+  subtitle: { fontSize: 12, lineHeight: 16 },
   formCard: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 6 },
   fieldLabel: { fontSize: 12.5, fontWeight: '600', marginTop: 6 },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, height: 46, fontSize: 15 },

@@ -120,7 +120,7 @@ export default function EmpreendimentosScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['bottom']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       <FlatList
         data={filtered}
         keyExtractor={(item) => item.id}
