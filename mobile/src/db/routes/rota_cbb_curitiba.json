@@ -1,0 +1,211 @@
+{
+ "empreendimento": "CBB Curitiba",
+ "templateId": "seed-template",
+ "versao": 1,
+ "inicio": 1,
+ "fim": 1,
+ "distanciaLinhaRetaM": 532,
+ "paradas": [
+  {
+   "ordem": 1,
+   "ponto": 1,
+   "nome": "Portaria (início)",
+   "x": 725,
+   "y": 585,
+   "areas": []
+  },
+  {
+   "ordem": 2,
+   "ponto": 2,
+   "nome": "Administração",
+   "x": 662,
+   "y": 453,
+   "areas": [
+    {
+     "areaId": "seed-area-0",
+     "nome": "RECEPÇÃO",
+     "posicaoConfirmada": true
+    },
+    {
+     "areaId": "seed-area-1",
+     "nome": "ESCRITÓRIO",
+     "posicaoConfirmada": true
+    }
+   ]
+  },
+  {
+   "ordem": 3,
+   "ponto": 3,
+   "nome": "Refeitório",
+   "x": 662,
+   "y": 277,
+   "areas": [
+    {
+     "areaId": "seed-area-2",
+     "nome": "REFEITÓRIO E COZINHA",
+     "posicaoConfirmada": true
+    }
+   ]
+  },
+  {
+   "ordem": 4,
+   "ponto": 4,
+   "nome": "Parque de tanques principal",
+   "x": 554,
+   "y": 331,
+   "areas": [
+    {
+     "areaId": "seed-area-3",
+     "nome": "PARQUE DE TANQUES PRINCIPAL",
+     "posicaoConfirmada": true
+    }
+   ]
+  },
+  {
+   "ordem": 5,
+   "ponto": 7,
+   "nome": "Laboratório",
+   "x": 453,
+   "y": 339,
+   "areas": [
+    {
+     "areaId": "seed-area-8",
+     "nome": "LABORATÓRIO",
+     "posicaoConfirmada": true
+    }
+   ]
+  },
+  {
+   "ordem": 6,
+   "ponto": 8,
+   "nome": "Escritório (antiga contabilidade)",
+   "x": 355,
+   "y": 323,
+   "areas": [
+    {
+     "areaId": "seed-area-14",
+     "nome": "ESCRITÓRIO ANTIGA CONTABILIDADE",
+     "posicaoConfirmada": true
+    }
+   ]
+  },
+  {
+   "ordem": 7,
+   "ponto": 9,
+   "nome": "Oficina e escritório da transportadora",
+   "x": 301,
+   "y": 240,
+   "areas": [
+    {
+     "areaId": "seed-area-17",
+     "nome": "OFICINA DA TRANSPORTADORA",
+     "posicaoConfirmada": true
+    },
+    {
+     "areaId": "seed-area-15",
+     "nome": "ESCRITÓRIO TRANSPORTADORA",
+     "posicaoConfirmada": false
+    }
+   ]
+  },
+  {
+   "ordem": 8,
+   "ponto": 10,
+   "nome": "Descanso de motoristas",
+   "x": 86,
+   "y": 226,
+   "areas": [
+    {
+     "areaId": "seed-area-18",
+     "nome": "ÁREA DE DESCANSO DE MOTORISTAS",
+     "posicaoConfirmada": true
+    }
+   ]
+  },
+  {
+   "ordem": 9,
+   "ponto": 11,
+   "nome": "Pátio de estacionamento",
+   "x": 183,
+   "y": 288,
+   "areas": [
+    {
+     "areaId": "seed-area-16",
+     "nome": "PÁTIO DE ESTACIONAMENTO",
+     "posicaoConfirmada": true
+    }
+   ]
+  },
+  {
+   "ordem": 10,
+   "ponto": 5,
+   "nome": "Parque de tanques secundário",
+   "x": 483,
+   "y": 443,
+   "areas": [
+    {
+     "areaId": "seed-area-4",
+     "nome": "PARQUE DE TANQUES DE PRODUTOS (SECUNDÁRIO)",
+     "posicaoConfirmada": true
+    }
+   ]
+  },
+  {
+   "ordem": 11,
+   "ponto": 6,
+   "nome": "Fábrica / produção e áreas a posicionar",
+   "x": 579,
+   "y": 488,
+   "areas": [
+    {
+     "areaId": "seed-area-5",
+     "nome": "FÁBRICA (produção / carga e descarga)",
+     "posicaoConfirmada": true
+    },
+    {
+     "areaId": "seed-area-13",
+     "nome": "VESTIÁRIO DA FÁBRICA",
+     "posicaoConfirmada": false
+    },
+    {
+     "areaId": "seed-area-6",
+     "nome": "ARMAZÉM DE PÓ DE BORRACHA",
+     "posicaoConfirmada": false
+    },
+    {
+     "areaId": "seed-area-9",
+     "nome": "ÁREA DE CALDEIRAS",
+     "posicaoConfirmada": false
+    },
+    {
+     "areaId": "seed-area-10",
+     "nome": "OFICINA DE MANUTENÇÃO DA CALDEIRA",
+     "posicaoConfirmada": false
+    },
+    {
+     "areaId": "seed-area-11",
+     "nome": "ÁREA DE MANUTENÇÃO MECÂNICA",
+     "posicaoConfirmada": false
+    },
+    {
+     "areaId": "seed-area-12",
+     "nome": "PONTO DE ABASTECIMENTO DE COMBUSTÍVEIS",
+     "posicaoConfirmada": false
+    },
+    {
+     "areaId": "seed-area-7",
+     "nome": "CENTRAL DE RESÍDUOS PERIGOSOS E CAÇAMBAS",
+     "posicaoConfirmada": false
+    }
+   ]
+  },
+  {
+   "ordem": 12,
+   "ponto": 1,
+   "nome": "Portaria (fim)",
+   "x": 725,
+   "y": 585,
+   "areas": []
+  }
+ ]
+}

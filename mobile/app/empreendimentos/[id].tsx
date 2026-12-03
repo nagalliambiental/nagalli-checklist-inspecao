@@ -18,7 +18,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../src/contexts/ThemeContext';
 import { AppLogo } from '../../src/components/AppHeader';
 import { getEmpreendimentoService } from '../../src/services/empreendimento.service';
-import type { Empreendimento } from '../../src/types';
+import { listRoutesForEmpreendimento } from '../../src/services/route.service';
+import type { Empreendimento, InspectionRoute } from '../../src/types';
 
 export default function EmpreendimentoEditorScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -34,6 +35,7 @@ export default function EmpreendimentoEditorScreen() {
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(!isNew);
+  const [routes, setRoutes] = useState<InspectionRoute[]>([]);
 
   useEffect(() => {
     if (isNew) return;
@@ -50,6 +52,7 @@ export default function EmpreendimentoEditorScreen() {
       setContratante(emp.contratante);
       setAddress(emp.address);
       setNotes(emp.notes);
+      setRoutes(await listRoutesForEmpreendimento(db, emp.id));
       setLoading(false);
     })();
   }, [db, id, isNew, router]);
@@ -156,6 +159,35 @@ export default function EmpreendimentoEditorScreen() {
             />
           </View>
 
+          {!isNew && routes.length > 0 ? (
+            <View style={[styles.routeCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <View style={styles.routeCardHeader}>
+                <View style={styles.routeCardTitleWrap}>
+                  <Text style={[styles.routeCardTitle, { color: colors.text }]}>Rotinas de inspeção</Text>
+                  <Text style={[styles.routeCardSubtitle, { color: colors.textSecondary }]}>
+                    {routes.length} rotina(s) ativa(s)
+                  </Text>
+                </View>
+                <Ionicons name="list-outline" size={20} color={colors.primary} />
+              </View>
+              {routes.map((route) => (
+                <Pressable
+                  key={route.id}
+                  style={[styles.routeRow, { borderTopColor: colors.border }]}
+                  onPress={() => router.push({ pathname: '/rotas/[id]', params: { id: route.id } })}
+                >
+                  <View style={styles.routeRowText}>
+                    <Text style={[styles.routeName, { color: colors.text }]}>{route.name}</Text>
+                    <Text style={[styles.routeMeta, { color: colors.textLight }]}>
+                      {route.stops.length} paradas · versão {route.version}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={colors.textLight} />
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+
           {current && current.contratante !== contratante && current.name !== name ? (
             <Text style={[styles.hint, { color: colors.textLight }]}>
               Ao salvar, o nome é atualizado também nas vistorias já registradas.
@@ -197,6 +229,15 @@ const styles = StyleSheet.create({
   fieldLabel: { fontSize: 12.5, fontWeight: '600', marginTop: 6 },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, height: 46, fontSize: 15 },
   textarea: { height: 88, paddingTop: 12, textAlignVertical: 'top' },
+  routeCard: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 8 },
+  routeCardHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  routeCardTitleWrap: { flex: 1 },
+  routeCardTitle: { fontSize: 15, fontWeight: '700' },
+  routeCardSubtitle: { fontSize: 12, marginTop: 2 },
+  routeRow: { flexDirection: 'row', alignItems: 'center', paddingTop: 10, borderTopWidth: 1 },
+  routeRowText: { flex: 1 },
+  routeName: { fontSize: 13.5, fontWeight: '600' },
+  routeMeta: { fontSize: 11.5, marginTop: 2 },
   hint: { fontSize: 12, lineHeight: 17 },
   footer: { borderTopWidth: 1, padding: 16 },
   saveBtn: {

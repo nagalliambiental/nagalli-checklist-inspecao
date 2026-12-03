@@ -14,7 +14,7 @@ export interface CloudUser {
 }
 
 interface SyncDoc {
-  kind: 'empreendimento' | 'inspection' | 'action';
+  kind: 'empreendimento' | 'template' | 'route' | 'inspection' | 'action';
   id: string;
   data: unknown;
   deleted: boolean;
@@ -107,6 +107,63 @@ async function collectLocalDocs(db: SQLiteDatabase, since: number): Promise<Sync
       },
       deleted: Number(e.active) !== 1,
       updatedAt: Number(e.updated_at),
+    });
+  }
+
+  const templates = await db.getAllAsync<any>('SELECT * FROM templates');
+  for (const template of templates) {
+    const areas = await db.getAllAsync<any>(
+      'SELECT * FROM template_areas WHERE template_id = ? ORDER BY position',
+      [template.id],
+    );
+    const fullAreas = [];
+    for (const area of areas) {
+      const groups = await db.getAllAsync<any>(
+        'SELECT * FROM template_groups WHERE area_id = ? ORDER BY position',
+        [area.id],
+      );
+      const fullGroups = [];
+      for (const group of groups) {
+        const items = await db.getAllAsync<any>(
+          'SELECT * FROM template_items WHERE group_id = ? ORDER BY position',
+          [group.id],
+        );
+        fullGroups.push({ ...group, items });
+      }
+      fullAreas.push({ ...area, groups: fullGroups });
+    }
+    docs.push({
+      kind: 'template',
+      id: template.id,
+      data: { ...template, areas: fullAreas },
+      deleted: false,
+      updatedAt: Number(template.synced_at ?? template.updated_at) || Date.now(),
+    });
+  }
+
+  const routes = await db.getAllAsync<any>(
+    'SELECT * FROM routes WHERE updated_at > ?',
+    [since],
+  );
+  for (const route of routes) {
+    const stops = await db.getAllAsync<any>(
+      'SELECT * FROM route_stops WHERE route_id = ? ORDER BY position',
+      [route.id],
+    );
+    const fullStops = [];
+    for (const stop of stops) {
+      const areas = await db.getAllAsync<any>(
+        'SELECT * FROM route_stop_areas WHERE stop_id = ? ORDER BY position',
+        [stop.id],
+      );
+      fullStops.push({ ...stop, areas });
+    }
+    docs.push({
+      kind: 'route',
+      id: route.id,
+      data: { ...route, stops: fullStops },
+      deleted: Number(route.active) !== 1,
+      updatedAt: Number(route.updated_at),
     });
   }
 
@@ -226,6 +283,99 @@ async function applyAction(db: SQLiteDatabase, doc: SyncDoc): Promise<void> {
   );
 }
 
+async function applyTemplate(db: SQLiteDatabase, doc: SyncDoc): Promise<void> {
+  const template: any = doc.data;
+  const local = await db.getFirstAsync<{ version: number }>(
+    'SELECT version FROM templates WHERE id = ?',
+    [doc.id],
+  );
+  if (local && Number(local.version) > Number(template.version ?? 0)) return;
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `INSERT OR REPLACE INTO templates
+         (id, company_id, name, version, description, synced_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        template.id,
+        template.company_id,
+        template.name,
+        template.version ?? 1,
+        template.description ?? null,
+        doc.updatedAt,
+      ],
+    );
+    for (const area of template.areas ?? []) {
+      await db.runAsync(
+        `INSERT OR REPLACE INTO template_areas (id, template_id, name, position)
+         VALUES (?, ?, ?, ?)`,
+        [area.id, template.id, area.name, area.position ?? 0],
+      );
+      for (const group of area.groups ?? []) {
+        await db.runAsync(
+          `INSERT OR REPLACE INTO template_groups (id, area_id, name, position)
+           VALUES (?, ?, ?, ?)`,
+          [group.id, area.id, group.name, group.position ?? 0],
+        );
+        for (const item of group.items ?? []) {
+          await db.runAsync(
+            `INSERT OR REPLACE INTO template_items
+               (id, group_id, library_item_id, text, kind_key, position)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [
+              item.id,
+              group.id,
+              item.library_item_id,
+              item.text,
+              item.kind_key,
+              item.position ?? 0,
+            ],
+          );
+        }
+      }
+    }
+  });
+}
+
+async function applyRoute(db: SQLiteDatabase, doc: SyncDoc): Promise<void> {
+  const route: any = doc.data;
+  const local = await localUpdatedAt(db, 'routes', doc.id);
+  if (local > doc.updatedAt) return;
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `INSERT OR REPLACE INTO routes
+         (id, empreendimento_id, template_id, name, version, active, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        route.id,
+        route.empreendimento_id,
+        route.template_id,
+        route.name,
+        route.version ?? 1,
+        Number(route.active) === 0 ? 0 : 1,
+        Number(route.created_at) || doc.updatedAt,
+        doc.updatedAt,
+      ],
+    );
+    await db.runAsync('DELETE FROM route_stops WHERE route_id = ?', [route.id]);
+    for (const stop of route.stops ?? []) {
+      await db.runAsync(
+        `INSERT INTO route_stops
+           (id, route_id, position, point_ref, name, x, y)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [stop.id, route.id, stop.position, stop.point_ref, stop.name, stop.x, stop.y],
+      );
+      for (const area of stop.areas ?? []) {
+        await db.runAsync(
+          `INSERT INTO route_stop_areas
+             (stop_id, area_id, area_name, position, confirmed)
+           VALUES (?, ?, ?, ?, ?)`,
+          [stop.id, area.area_id, area.area_name, area.position, Number(area.confirmed) === 1 ? 1 : 0],
+        );
+      }
+    }
+  });
+}
+
 async function applyInspection(db: SQLiteDatabase, doc: SyncDoc): Promise<void> {
   const local = await localUpdatedAt(db, 'inspections', doc.id);
   if (local > doc.updatedAt) return;
@@ -234,8 +384,9 @@ async function applyInspection(db: SQLiteDatabase, doc: SyncDoc): Promise<void> 
   await db.runAsync(
     `INSERT OR REPLACE INTO inspections
        (id, user_id, company_id, company_name, template_id, site_id, address, area_id, area_name,
-        inspector_name, date, status, notes, empreendimento_id, empreendimento_name, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        inspector_name, date, status, notes, empreendimento_id, empreendimento_name,
+        route_id, route_version, started_at, finished_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       i.id,
       i.userId ?? null,
@@ -252,6 +403,10 @@ async function applyInspection(db: SQLiteDatabase, doc: SyncDoc): Promise<void> 
       i.notes ?? null,
       i.empreendimentoId ?? null,
       i.empreendimentoName ?? null,
+      i.routeId ?? null,
+      i.routeVersion ?? null,
+      i.startedAt ?? null,
+      i.finishedAt ?? null,
       Number(i.createdAt) || doc.updatedAt,
       doc.updatedAt,
     ],
@@ -286,9 +441,10 @@ async function applyInspection(db: SQLiteDatabase, doc: SyncDoc): Promise<void> 
   let position = 0;
   for (const area of i.areas ?? []) {
     await db.runAsync(
-      `INSERT OR REPLACE INTO inspection_areas (inspection_id, area_id, area_name, position)
-       VALUES (?, ?, ?, ?)`,
-      [i.id, area.id, area.name, position],
+      `INSERT OR REPLACE INTO inspection_areas
+         (inspection_id, area_id, area_name, position, stop_position, stop_name, visited_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [i.id, area.id, area.name, position, area.stopPosition ?? null, area.stopName ?? null, area.visitedAt ?? null],
     );
     position += 1;
   }
@@ -298,6 +454,8 @@ async function applyRemoteDocs(db: SQLiteDatabase, docs: SyncDoc[]): Promise<voi
   for (const doc of docs) {
     if (doc.deleted) continue;
     if (doc.kind === 'empreendimento') await applyEmpreendimento(db, doc);
+    else if (doc.kind === 'template') await applyTemplate(db, doc);
+    else if (doc.kind === 'route') await applyRoute(db, doc);
     else if (doc.kind === 'action') await applyAction(db, doc);
     else if (doc.kind === 'inspection') await applyInspection(db, doc);
   }

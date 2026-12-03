@@ -22,9 +22,24 @@ function base64ToBytes(base64: string): Uint8Array {
 export async function backupInspectionAndShare(db: SQLiteDatabase, inspectionId: string): Promise<boolean> {
   const svc = getInspectionService(db);
   const inspection = await svc.getInspection(inspectionId);
+  const route = inspection.routeId
+    ? await db.getFirstAsync<any>('SELECT * FROM routes WHERE id = ?', [inspection.routeId])
+    : null;
+  const routeStops = route
+    ? await db.getAllAsync<any>('SELECT * FROM route_stops WHERE route_id = ? ORDER BY position', [route.id])
+    : [];
+  const routeAreas = route
+    ? await db.getAllAsync<any>(
+        `SELECT rsa.* FROM route_stop_areas rsa
+         JOIN route_stops rs ON rs.id = rsa.stop_id
+         WHERE rs.route_id = ? ORDER BY rs.position, rsa.position`,
+        [route.id],
+      )
+    : [];
 
   const files: Record<string, Uint8Array> = {
     'dados/vistoria.json': strToU8(JSON.stringify(inspection, null, 2)),
+    'dados/rota.json': strToU8(JSON.stringify({ route, stops: routeStops, areas: routeAreas }, null, 2)),
   };
 
   for (const item of inspection.items ?? []) {
@@ -74,11 +89,29 @@ export async function backupAllAndShare(
   const inspections = await svc.listInspections();
   const empreendimentos = await db.getAllAsync<any>('SELECT * FROM empreendimentos ORDER BY name');
   const actions = await db.getAllAsync<any>('SELECT * FROM action_items ORDER BY created_at');
+  const templates = await db.getAllAsync<any>('SELECT * FROM templates ORDER BY name');
+  const templateAreas = await db.getAllAsync<any>('SELECT * FROM template_areas ORDER BY template_id, position');
+  const templateGroups = await db.getAllAsync<any>('SELECT * FROM template_groups ORDER BY area_id, position');
+  const templateItems = await db.getAllAsync<any>('SELECT * FROM template_items ORDER BY group_id, position');
+  const routes = await db.getAllAsync<any>('SELECT * FROM routes ORDER BY name');
+  const routeStops = await db.getAllAsync<any>('SELECT * FROM route_stops ORDER BY route_id, position');
+  const routeStopAreas = await db.getAllAsync<any>('SELECT * FROM route_stop_areas ORDER BY stop_id, position');
 
   const files: Record<string, Uint8Array> = {
     'dados/empreendimentos.json': strToU8(JSON.stringify(empreendimentos, null, 2)),
     'dados/vistorias.json': strToU8(JSON.stringify(inspections, null, 2)),
     'dados/acoes.json': strToU8(JSON.stringify(actions, null, 2)),
+    'dados/templates.json': strToU8(JSON.stringify({
+      templates,
+      areas: templateAreas,
+      groups: templateGroups,
+      items: templateItems,
+    }, null, 2)),
+    'dados/rotas.json': strToU8(JSON.stringify({
+      routes,
+      stops: routeStops,
+      areas: routeStopAreas,
+    }, null, 2)),
   };
 
   let photos = 0;

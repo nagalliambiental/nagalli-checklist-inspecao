@@ -49,6 +49,8 @@ const SITUATIONS: { key: Situation; label: string }[] = [
 interface AreaStat {
   id: string;
   name: string;
+  stopPosition?: number;
+  stopName?: string;
   total: number;
   C: number;
   NC: number;
@@ -60,6 +62,7 @@ interface AreaSection extends AreaStat {
   /** Itens que passam pelos filtros atuais, mesmo quando a área está recolhida. */
   matching: InspectionItem[];
   data: InspectionItem[];
+  firstInStop: boolean;
 }
 
 export default function InspectionDetailScreen() {
@@ -169,8 +172,13 @@ export default function InspectionDetailScreen() {
     if (!inspection) return [];
     const items = inspection.items ?? [];
     const order = inspection.areas ?? [];
-    const base = order.length > 0
-      ? order.map((a) => ({ id: a.id, name: a.name }))
+    const base: Array<{ id: string; name: string; stopPosition?: number; stopName?: string }> = order.length > 0
+      ? order.map((a) => ({
+          id: a.id,
+          name: a.name,
+          stopPosition: a.stopPosition,
+          stopName: a.stopName,
+        }))
       : Array.from(new Set(items.map((i) => (i.areaName ?? '').trim()).filter(Boolean))).map((n) => ({
           id: `section-${n}`,
           name: n,
@@ -178,7 +186,17 @@ export default function InspectionDetailScreen() {
 
     return base.map((area) => {
       const areaItems = items.filter((i) => (i.areaName ?? '') === area.name);
-      const stat: AreaStat = { id: area.id, name: area.name, total: areaItems.length, C: 0, NC: 0, NA: 0, pending: 0 };
+      const stat: AreaStat = {
+        id: area.id,
+        name: area.name,
+        stopPosition: area.stopPosition,
+        stopName: area.stopName,
+        total: areaItems.length,
+        C: 0,
+        NC: 0,
+        NA: 0,
+        pending: 0,
+      };
       for (const item of areaItems) {
         if (item.status === 'C') stat.C += 1;
         else if (item.status === 'NC') stat.NC += 1;
@@ -210,15 +228,22 @@ export default function InspectionDetailScreen() {
     const items = inspection.items ?? [];
     const q = search.trim().toLowerCase();
 
-    return areaStats
+    const filtered = areaStats
       .filter((a) => !areaFilter || a.id === areaFilter)
       .map((a) => {
         let matching = items.filter((i) => (i.areaName ?? '') === a.name);
         if (statusFilter !== 'all') matching = matching.filter((i) => i.status === statusFilter);
         if (q) matching = matching.filter((i) => i.label.toLowerCase().includes(q));
-        return { ...a, matching, data: collapsed.has(a.id) ? [] : matching };
+        return { ...a, matching, data: collapsed.has(a.id) ? [] : matching, firstInStop: false };
       })
       .filter((a) => a.matching.length > 0);
+    return filtered.map((section, index) => ({
+      ...section,
+      firstInStop:
+        index === 0 ||
+        section.stopPosition !== filtered[index - 1].stopPosition ||
+        section.stopName !== filtered[index - 1].stopName,
+    }));
   }, [inspection, areaStats, statusFilter, areaFilter, search, collapsed]);
 
   const setStatus = async (item: InspectionItem, status: 'C' | 'NC' | 'NA') => {
@@ -545,31 +570,46 @@ export default function InspectionDetailScreen() {
     const isCollapsed = collapsed.has(section.id);
     const done = section.pending === 0 && section.NC === 0;
     return (
-      <Pressable
-        onPress={() => toggleCollapse(section.id)}
-        style={[styles.areaHeader, { backgroundColor: colors.surface, borderColor: colors.border }]}
-      >
-        <Ionicons name={isCollapsed ? 'chevron-forward' : 'chevron-down'} size={18} color={colors.textSecondary} />
-        <Text style={[styles.areaHeaderName, { color: colors.text }]} numberOfLines={1}>
-          {section.name}
-        </Text>
-        <View style={styles.areaHeaderRight}>
-          {section.NC > 0 && (
-            <View style={[styles.areaBadge, { backgroundColor: colors.error }]}>
-              <Text style={styles.areaBadgeText}>{section.NC} NC</Text>
+      <View>
+        {section.firstInStop && section.stopName ? (
+          <View style={[styles.stopHeader, { backgroundColor: colors.primaryLight, borderColor: colors.primary }]}>
+            <Ionicons name="location-outline" size={17} color={colors.primary} />
+            <View style={styles.stopHeaderText}>
+              <Text style={[styles.stopHeaderTitle, { color: colors.primary }]}>
+                Parada {section.stopPosition ?? ''} · {section.stopName}
+              </Text>
+              {section.stopPosition === 1 ? (
+                <Text style={[styles.stopHeaderMeta, { color: colors.textSecondary }]}>Início na Portaria</Text>
+              ) : null}
             </View>
-          )}
-          {section.pending > 0 && (
-            <View style={[styles.areaBadge, { backgroundColor: colors.warning }]}>
-              <Text style={styles.areaBadgeText}>{section.pending}</Text>
-            </View>
-          )}
-          {done && <Ionicons name="checkmark-circle" size={18} color={colors.success} />}
-          <Text style={[styles.areaHeaderCount, { color: colors.textLight }]}>
-            {section.C}/{section.total}
+          </View>
+        ) : null}
+        <Pressable
+          onPress={() => toggleCollapse(section.id)}
+          style={[styles.areaHeader, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
+          <Ionicons name={isCollapsed ? 'chevron-forward' : 'chevron-down'} size={18} color={colors.textSecondary} />
+          <Text style={[styles.areaHeaderName, { color: colors.text }]} numberOfLines={1}>
+            {section.name}
           </Text>
-        </View>
-      </Pressable>
+          <View style={styles.areaHeaderRight}>
+            {section.NC > 0 && (
+              <View style={[styles.areaBadge, { backgroundColor: colors.error }]}>
+                <Text style={styles.areaBadgeText}>{section.NC} NC</Text>
+              </View>
+            )}
+            {section.pending > 0 && (
+              <View style={[styles.areaBadge, { backgroundColor: colors.warning }]}>
+                <Text style={styles.areaBadgeText}>{section.pending}</Text>
+              </View>
+            )}
+            {done && <Ionicons name="checkmark-circle" size={18} color={colors.success} />}
+            <Text style={[styles.areaHeaderCount, { color: colors.textLight }]}>
+              {section.C}/{section.total}
+            </Text>
+          </View>
+        </Pressable>
+      </View>
     );
   };
 
@@ -631,6 +671,14 @@ export default function InspectionDetailScreen() {
             <View style={[styles.progressFill, { width: `${progress}%` }]} />
           </View>
         </View>
+        {inspection.routeId ? (
+          <View style={[styles.routeContext, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Ionicons name="repeat-outline" size={16} color={colors.primary} />
+            <Text style={[styles.routeContextText, { color: colors.textSecondary }]}>
+              Ordem sugerida da rotina · início e fim na Portaria
+            </Text>
+          </View>
+        ) : null}
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
           {SITUATIONS.map((s) => {
@@ -874,6 +922,16 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   progressFill: { height: 7, borderRadius: 4, backgroundColor: '#fff' },
+  routeContext: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    borderWidth: 1,
+    borderRadius: 9,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  routeContextText: { flex: 1, fontSize: 12, fontWeight: '600' },
   chipRow: { flexDirection: 'row', gap: 8, paddingRight: 4 },
   chip: {
     flexDirection: 'row',
@@ -922,6 +980,19 @@ const styles = StyleSheet.create({
   areaBadge: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   areaBadgeText: { color: '#fff', fontSize: 11, fontWeight: '800' },
   areaHeaderCount: { fontSize: 12, fontWeight: '700' },
+  stopHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    marginTop: 12,
+  },
+  stopHeaderText: { flex: 1, gap: 2 },
+  stopHeaderTitle: { fontSize: 13.5, fontWeight: '800' },
+  stopHeaderMeta: { fontSize: 11.5 },
   itemCard: { borderRadius: 12, padding: 14, borderWidth: 1, marginBottom: 12 },
   itemHeadRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
   itemNum: { fontSize: 12, fontWeight: '700' },

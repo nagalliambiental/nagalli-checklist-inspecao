@@ -17,10 +17,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { getInspectionService } from '../../src/services/inspection.service';
 import { getEmpreendimentoService } from '../../src/services/empreendimento.service';
 import { getInspectorName } from '../../src/services/settings.service';
+import { listRoutesForEmpreendimento } from '../../src/services/route.service';
 import { LOCAL_USER } from '../../src/constants/user';
 import { useTheme } from '../../src/contexts/ThemeContext';
 import { AppLogo } from '../../src/components/AppHeader';
-import type { Empreendimento, Template, TemplateArea } from '../../src/types';
+import type { Empreendimento, InspectionRoute, Template, TemplateArea } from '../../src/types';
 
 export default function NewInspectionScreen() {
   const router = useRouter();
@@ -35,6 +36,9 @@ export default function NewInspectionScreen() {
   const [empreendimentos, setEmpreendimentos] = useState<Empreendimento[]>([]);
   const [selectedEmp, setSelectedEmp] = useState<Empreendimento | null>(null);
   const [showEmpList, setShowEmpList] = useState(false);
+  const [routes, setRoutes] = useState<InspectionRoute[]>([]);
+  const [selectedRoute, setSelectedRoute] = useState<InspectionRoute | null>(null);
+  const [showRouteList, setShowRouteList] = useState(false);
   const [address, setAddress] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [inspectorName, setInspectorName] = useState(LOCAL_USER.name);
@@ -76,6 +80,45 @@ export default function NewInspectionScreen() {
         }
       });
   }, [db, preselect, empreendimento]);
+
+  useEffect(() => {
+    if (!selectedEmp) {
+      setRoutes([]);
+      setSelectedRoute(null);
+      return;
+    }
+    if (routes.length > 1 && !selectedRoute) {
+      Alert.alert('Escolha a rotina', 'Este empreendimento possui mais de uma rotina ativa.');
+      return;
+    }
+    listRoutesForEmpreendimento(db, selectedEmp.id).then((routeList) => {
+      setRoutes(routeList);
+      if (routeList.length === 1) setSelectedRoute(routeList[0]);
+      else if (!routeList.some((route) => route.id === selectedRoute?.id)) setSelectedRoute(null);
+    });
+  }, [db, selectedEmp]);
+
+  useEffect(() => {
+    if (!selectedRoute) return;
+    const service = getInspectionService(db);
+    service.getTemplates().then(async (tmpls) => {
+      const tmpl = tmpls.find((candidate) => candidate.id === selectedRoute.templateId);
+      if (!tmpl) return;
+      setTemplate(tmpl);
+      const areaList = await service.getAreasWithItems(tmpl.id);
+      const routeAreaIds = new Set(
+        selectedRoute.stops.flatMap((stop) => stop.areas.map((area) => area.areaId)),
+      );
+      const orderedAreas = [
+        ...selectedRoute.stops.flatMap((stop) => stop.areas)
+          .map((routeArea) => areaList.find((area) => area.id === routeArea.areaId))
+          .filter((area): area is TemplateArea => !!area),
+        ...areaList.filter((area) => !routeAreaIds.has(area.id)),
+      ];
+      setAreas(orderedAreas);
+      setSelectedItems(new Set(orderedAreas.flatMap((area) => areaItemIds(area))));
+    });
+  }, [db, selectedRoute]);
 
   const selectedCount = (area: TemplateArea) => {
     let count = 0;
@@ -157,6 +200,7 @@ export default function NewInspectionScreen() {
         areas: picked,
         inspectorName,
         date,
+        route: selectedRoute ?? undefined,
       });
       router.replace({ pathname: '/inspection/[id]', params: { id: inspection.id } });
     } catch (err) {
@@ -164,7 +208,7 @@ export default function NewInspectionScreen() {
     } finally {
       setCreating(false);
     }
-  }, [areas, selectedItems, template, db, router, selectedEmp, address, date, inspectorName]);
+  }, [areas, selectedItems, template, db, router, selectedEmp, address, date, inspectorName, routes.length, selectedRoute]);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -249,6 +293,56 @@ export default function NewInspectionScreen() {
                 Cadastre o primeiro empreendimento
               </Text>
             </Pressable>
+          ) : null}
+
+          {routes.length > 0 ? (
+            <>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Rotina de inspeção</Text>
+              <Pressable
+                style={[styles.empPicker, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                onPress={() => setShowRouteList((v) => !v)}
+              >
+                <Ionicons name="list-outline" size={16} color={colors.primary} />
+                <Text
+                  style={[styles.empPickerText, { color: selectedRoute ? colors.text : colors.textLight }]}
+                  numberOfLines={1}
+                >
+                  {selectedRoute ? selectedRoute.name : 'Selecione a rotina'}
+                </Text>
+                <Ionicons name={showRouteList ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textSecondary} />
+              </Pressable>
+              {showRouteList ? (
+                <View style={[styles.empList, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+                  {routes.map((route) => {
+                    const active = selectedRoute?.id === route.id;
+                    return (
+                      <Pressable
+                        key={route.id}
+                        style={[styles.empOption, active && { backgroundColor: colors.primaryLight }]}
+                        onPress={() => {
+                          setSelectedRoute(route);
+                          setShowRouteList(false);
+                        }}
+                      >
+                        <Ionicons
+                          name={active ? 'radio-button-on' : 'radio-button-off'}
+                          size={18}
+                          color={active ? colors.primary : colors.textLight}
+                        />
+                        <View style={styles.empOptionBody}>
+                          <Text style={[styles.empOptionName, { color: colors.text }]} numberOfLines={1}>
+                            {route.name}
+                          </Text>
+                          <Text style={[styles.empOptionMeta, { color: colors.textLight }]}>
+                            {route.stops.length} paradas · versão {route.version}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+            </>
           ) : null}
 
           <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Endereço da vistoria</Text>

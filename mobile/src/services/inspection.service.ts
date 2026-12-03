@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import * as Crypto from 'expo-crypto';
-import { Inspection, InspectionItem, InspectionPhotoRef, InspectionArea, ItemStatus, Template, TemplateArea } from '../types';
+import { Inspection, InspectionItem, InspectionPhotoRef, InspectionArea, InspectionRoute, ItemStatus, Template, TemplateArea } from '../types';
 import { getActionService } from './action.service';
 import { deleteInspectionPhotos } from './photo.service';
 
@@ -67,6 +67,10 @@ function toInspection(row: any): Inspection {
     syncedAt: row.synced_at != null ? String(row.synced_at) : undefined,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
+    routeId: row.route_id ?? undefined,
+    routeVersion: row.route_version != null ? Number(row.route_version) : undefined,
+    startedAt: row.started_at ?? undefined,
+    finishedAt: row.finished_at ?? undefined,
     items: [],
     areas: [],
   };
@@ -210,10 +214,25 @@ export class InspectionService {
     areas: { id: string; name: string; itemIds?: string[] }[];
     inspectorName: string;
     date?: string;
+    route?: InspectionRoute;
   }): Promise<Inspection> {
     const id = await generateId();
     const ts = now();
-    const areaList = input.areas.filter((a) => a.id && a.name);
+    const selectedAreas = input.areas.filter((a) => a.id && a.name);
+    const routeAreaOrder = new Map<string, { position: number; stopName: string }>();
+    for (const stop of input.route?.stops ?? []) {
+      for (const area of stop.areas) {
+        routeAreaOrder.set(area.areaId, {
+          position: stop.position,
+          stopName: stop.name,
+        });
+      }
+    }
+    const areaList = [...selectedAreas].sort((a, b) => {
+      const left = routeAreaOrder.get(a.id)?.position ?? Number.MAX_SAFE_INTEGER;
+      const right = routeAreaOrder.get(b.id)?.position ?? Number.MAX_SAFE_INTEGER;
+      return left - right;
+    });
     if (areaList.length === 0) throw new Error('Selecione pelo menos uma área');
 
     const insertItems: { area: { id: string; name: string }; item: any }[] = [];
@@ -229,9 +248,9 @@ export class InspectionService {
 
     await this.db.withTransactionAsync(async () => {
       await this.db.runAsync(
-        `INSERT INTO inspections
-           (id, company_id, company_name, template_id, site_id, address, area_id, area_name, inspector_name, date, status, notes, empreendimento_id, empreendimento_name, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', NULL, ?, ?, ?, ?)`,
+         `INSERT INTO inspections
+            (id, company_id, company_name, template_id, site_id, address, area_id, area_name, inspector_name, date, status, notes, empreendimento_id, empreendimento_name, route_id, route_version, started_at, finished_at, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', NULL, ?, ?, ?, ?, NULL, NULL, ?, ?)`,
         [
           id,
           input.companyId,
@@ -243,18 +262,28 @@ export class InspectionService {
           areaList[0].name,
           input.inspectorName,
           input.date ?? new Date().toISOString().slice(0, 10),
-          input.empreendimentoId ?? null,
-          input.empreendimentoName ?? input.companyName ?? null,
-          ts,
-          ts,
+           input.empreendimentoId ?? null,
+           input.empreendimentoName ?? input.companyName ?? null,
+           input.route?.id ?? null,
+           input.route?.version ?? null,
+           ts,
+           ts,
         ],
       );
 
       for (let i = 0; i < areaList.length; i += 1) {
         await this.db.runAsync(
-          `INSERT OR REPLACE INTO inspection_areas (inspection_id, area_id, area_name, position)
-           VALUES (?, ?, ?, ?)`,
-          [id, areaList[i].id, areaList[i].name, i],
+           `INSERT OR REPLACE INTO inspection_areas
+              (inspection_id, area_id, area_name, position, stop_position, stop_name)
+            VALUES (?, ?, ?, ?, ?, ?)`,
+           [
+             id,
+             areaList[i].id,
+             areaList[i].name,
+             i,
+             routeAreaOrder.get(areaList[i].id)?.position ?? null,
+             routeAreaOrder.get(areaList[i].id)?.stopName ?? null,
+           ],
         );
       }
 
@@ -302,7 +331,8 @@ export class InspectionService {
       ),
     );
     inspection.areas = await this.db.getAllAsync<InspectionArea>(
-      `SELECT area_id AS id, area_name AS name, position FROM inspection_areas
+      `SELECT area_id AS id, area_name AS name, position, stop_position AS "stopPosition",
+              stop_name AS "stopName", visited_at AS "visitedAt"
        WHERE inspection_id = ? ORDER BY position`,
       [id],
     );
@@ -323,7 +353,8 @@ export class InspectionService {
         ),
       );
       inspection.areas = await this.db.getAllAsync<any>(
-        `SELECT area_id AS id, area_name AS name, position FROM inspection_areas
+        `SELECT area_id AS id, area_name AS name, position, stop_position AS "stopPosition",
+                stop_name AS "stopName", visited_at AS "visitedAt"
          WHERE inspection_id = ? ORDER BY position`,
         [row.id],
       );
@@ -625,6 +656,7 @@ export class InspectionService {
   }): Promise<InspectionItem> {
     const sets: string[] = [];
     const values: any[] = [];
+    const ts = now();
     if (patch.status) { sets.push('status = ?'); values.push(patch.status); }
     if (patch.notes !== undefined) { sets.push('notes = ?'); values.push(patch.notes); }
     if (patch.reassessDate !== undefined) { sets.push('reassess_date = ?'); values.push(patch.reassessDate); }
@@ -632,13 +664,27 @@ export class InspectionService {
     else if (patch.photoPaths !== undefined) { sets.push('photo_path = ?'); values.push(JSON.stringify(patch.photoPaths)); }
     else if (patch.photoPath !== undefined) { sets.push('photo_path = ?'); values.push(JSON.stringify([patch.photoPath])); }
     sets.push('updated_at = ?');
-    values.push(now());
+    values.push(ts);
     values.push(itemId);
 
     await this.db.runAsync(
       `UPDATE inspection_items SET ${sets.join(', ')} WHERE id = ?`,
       values,
     );
+    if (patch.status !== undefined) {
+      await this.db.runAsync(
+        `UPDATE inspections SET started_at = COALESCE(started_at, ?), updated_at = ?
+         WHERE id = ?`,
+        [String(ts), ts, inspectionId],
+      );
+      await this.db.runAsync(
+        `UPDATE inspection_areas
+         SET visited_at = COALESCE(visited_at, ?)
+         WHERE inspection_id = ?
+           AND area_id = (SELECT area_id FROM inspection_items WHERE id = ?)`,
+        [String(ts), inspectionId, itemId],
+      );
+    }
     if (patch.status !== undefined || patch.reassessDate !== undefined) {
       await getActionService(this.db).syncFromItem(inspectionId, itemId);
     }
@@ -651,8 +697,8 @@ export class InspectionService {
   async completeInspection(id: string, notes?: string): Promise<Inspection> {
     const ts = now();
     await this.db.runAsync(
-      "UPDATE inspections SET status = 'completed', notes = ?, updated_at = ? WHERE id = ?",
-      [notes ?? null, ts, id],
+      "UPDATE inspections SET status = 'completed', notes = ?, finished_at = ?, updated_at = ? WHERE id = ?",
+      [notes ?? null, String(ts), ts, id],
     );
     return this.getInspection(id);
   }

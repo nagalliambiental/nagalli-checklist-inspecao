@@ -1,10 +1,11 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { seedLocalChecklist } from './seed';
 import { normalizeNameKey } from '../services/empreendimento.service';
+import { importBundledRoutes } from '../services/route.service';
 
 export const DB_NAME = 'checklist.db';
 
-export const MIGRATION_VERSION = 10;
+export const MIGRATION_VERSION = 11;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS users (
@@ -48,6 +49,36 @@ CREATE TABLE IF NOT EXISTS templates (
   synced_at INTEGER
 );
 
+CREATE TABLE IF NOT EXISTS routes (
+  id TEXT PRIMARY KEY NOT NULL,
+  empreendimento_id TEXT NOT NULL REFERENCES empreendimentos(id),
+  template_id TEXT NOT NULL REFERENCES templates(id),
+  name TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS route_stops (
+  id TEXT PRIMARY KEY NOT NULL,
+  route_id TEXT NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  point_ref INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  x REAL NOT NULL,
+  y REAL NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS route_stop_areas (
+  stop_id TEXT NOT NULL REFERENCES route_stops(id) ON DELETE CASCADE,
+  area_id TEXT NOT NULL,
+  area_name TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  confirmed INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (stop_id, area_id)
+);
+
 CREATE TABLE IF NOT EXISTS template_areas (
   id TEXT PRIMARY KEY,
   template_id TEXT NOT NULL REFERENCES templates(id),
@@ -85,6 +116,10 @@ CREATE TABLE IF NOT EXISTS inspections (
   date TEXT,
   status TEXT DEFAULT 'draft',
   notes TEXT,
+  route_id TEXT,
+  route_version INTEGER,
+  started_at TEXT,
+  finished_at TEXT,
   synced_at INTEGER,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
@@ -95,6 +130,9 @@ CREATE TABLE IF NOT EXISTS inspection_areas (
   area_id TEXT NOT NULL,
   area_name TEXT NOT NULL,
   position INTEGER DEFAULT 0,
+  stop_position INTEGER,
+  stop_name TEXT,
+  visited_at TEXT,
   PRIMARY KEY (inspection_id, area_id)
 );
 
@@ -376,10 +414,74 @@ export async function initializeDatabase(db: SQLiteDatabase): Promise<void> {
     await db.runAsync(`DELETE FROM action_items WHERE type = 'NA'`);
   }
 
+  if (currentVersion < 11) {
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS routes (
+        id TEXT PRIMARY KEY NOT NULL,
+        empreendimento_id TEXT NOT NULL REFERENCES empreendimentos(id),
+        template_id TEXT NOT NULL REFERENCES templates(id),
+        name TEXT NOT NULL,
+        version INTEGER NOT NULL DEFAULT 1,
+        active INTEGER NOT NULL DEFAULT 1,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS route_stops (
+        id TEXT PRIMARY KEY NOT NULL,
+        route_id TEXT NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        point_ref INTEGER NOT NULL,
+        name TEXT NOT NULL,
+        x REAL NOT NULL,
+        y REAL NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS route_stop_areas (
+        stop_id TEXT NOT NULL REFERENCES route_stops(id) ON DELETE CASCADE,
+        area_id TEXT NOT NULL,
+        area_name TEXT NOT NULL,
+        position INTEGER NOT NULL,
+        confirmed INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (stop_id, area_id)
+      );
+    `);
+
+    const inspectionCols = await db.getAllAsync<{ name: string }>(
+      `PRAGMA table_info(inspections)`,
+    );
+    if (!inspectionCols.some((c) => c.name === 'route_id')) {
+      await db.execAsync(`ALTER TABLE inspections ADD COLUMN route_id TEXT`);
+    }
+    if (!inspectionCols.some((c) => c.name === 'route_version')) {
+      await db.execAsync(`ALTER TABLE inspections ADD COLUMN route_version INTEGER`);
+    }
+    if (!inspectionCols.some((c) => c.name === 'started_at')) {
+      await db.execAsync(`ALTER TABLE inspections ADD COLUMN started_at TEXT`);
+    }
+    if (!inspectionCols.some((c) => c.name === 'finished_at')) {
+      await db.execAsync(`ALTER TABLE inspections ADD COLUMN finished_at TEXT`);
+    }
+
+    const inspectionAreaCols = await db.getAllAsync<{ name: string }>(
+      `PRAGMA table_info(inspection_areas)`,
+    );
+    if (!inspectionAreaCols.some((c) => c.name === 'stop_position')) {
+      await db.execAsync(`ALTER TABLE inspection_areas ADD COLUMN stop_position INTEGER`);
+    }
+    if (!inspectionAreaCols.some((c) => c.name === 'stop_name')) {
+      await db.execAsync(`ALTER TABLE inspection_areas ADD COLUMN stop_name TEXT`);
+    }
+    if (!inspectionAreaCols.some((c) => c.name === 'visited_at')) {
+      await db.execAsync(`ALTER TABLE inspection_areas ADD COLUMN visited_at TEXT`);
+    }
+  }
+
   await db.runAsync(
     `INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('schema_version', ?)`,
     [String(MIGRATION_VERSION)],
   );
 
   await seedLocalChecklist(db);
+  await importBundledRoutes(db);
 }

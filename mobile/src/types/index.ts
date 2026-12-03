@@ -57,6 +57,37 @@ export interface Template {
   areas: TemplateArea[];
 }
 
+export interface RouteStopArea {
+  stopId: string;
+  areaId: string;
+  areaName: string;
+  position: number;
+  confirmed: boolean;
+}
+
+export interface RouteStop {
+  id: string;
+  routeId: string;
+  position: number;
+  pointRef: number;
+  name: string;
+  x: number;
+  y: number;
+  areas: RouteStopArea[];
+}
+
+export interface InspectionRoute {
+  id: string;
+  empreendimentoId: string;
+  templateId: string;
+  name: string;
+  version: number;
+  active: boolean;
+  stops: RouteStop[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type ItemStatus = 'C' | 'NC' | 'NA' | 'pending';
 
 export type ActionType = 'NC' | 'NA';
@@ -118,6 +149,9 @@ export interface InspectionArea {
   id: string;
   name: string;
   position?: number;
+  stopPosition?: number;
+  stopName?: string;
+  visitedAt?: string;
 }
 
 export interface Inspection {
@@ -137,6 +171,10 @@ export interface Inspection {
   notes?: string;
   items: InspectionItem[];
   areas?: InspectionArea[];
+  routeId?: string;
+  routeVersion?: number;
+  startedAt?: string;
+  finishedAt?: string;
   syncedAt?: string;
   createdAt: string;
   updatedAt: string;
