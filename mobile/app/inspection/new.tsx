@@ -116,9 +116,18 @@ export default function NewInspectionScreen() {
         ...areaList.filter((area) => !routeAreaIds.has(area.id)),
       ];
       setAreas(orderedAreas);
-      setSelectedItems(new Set(orderedAreas.flatMap((area) => areaItemIds(area))));
+      // A rota define a ordem, não seleciona silenciosamente toda a vistoria.
+      // O inspetor ainda escolhe as áreas/itens antes de criar a vistoria.
+      const initial = new Set<string>();
+      if (preselect) {
+        const target = orderedAreas.find((area) => area.id === preselect);
+        for (const group of target?.groups ?? []) {
+          for (const item of group.items) initial.add(item.id);
+        }
+      }
+      setSelectedItems(initial);
     });
-  }, [db, selectedRoute]);
+  }, [db, selectedRoute, preselect]);
 
   const selectedCount = (area: TemplateArea) => {
     let count = 0;
