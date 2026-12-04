@@ -203,6 +203,12 @@ export default function RouteEditorScreen() {
           </View>
         ) : null}
       </ScrollView>
+      <View style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+        <Pressable style={[styles.saveButton, { backgroundColor: colors.primary }]} onPress={() => router.back()}>
+          <Ionicons name="checkmark" size={18} color={colors.white} />
+          <Text style={styles.saveButtonText}>Salvar rotina</Text>
+        </Pressable>
+      </View>
     </SafeAreaView>
   );
 }
@@ -242,4 +248,7 @@ const styles = StyleSheet.create({
   clonePanel: { borderWidth: 1, borderRadius: 10, padding: 10, gap: 7 },
   cloneTarget: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 9, borderTopWidth: 1, borderTopColor: '#eee' },
   cloneTargetText: { fontSize: 13.5, fontWeight: '600' },
+  footer: { borderTopWidth: 1, padding: 16 },
+  saveButton: { height: 46, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+  saveButtonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 });

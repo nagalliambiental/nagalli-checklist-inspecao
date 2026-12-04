@@ -271,6 +271,11 @@ export async function cloneRouteToEmpreendimento(
   if (!source) throw new Error('Rotina de origem não encontrada.');
   const template = await db.getFirstAsync<any>('SELECT * FROM templates WHERE id = ?', [source.templateId]);
   if (!template) throw new Error('Template da rotina não encontrado.');
+  const target = await db.getFirstAsync<{ name: string }>(
+    'SELECT name FROM empreendimentos WHERE id = ?',
+    [targetEmpreendimentoId],
+  );
+  if (!target) throw new Error('Empreendimento de destino não encontrado.');
 
   const routeIdValue = `route_${Crypto.randomUUID()}`;
   const templateId = `template_${Crypto.randomUUID()}`;
@@ -281,7 +286,7 @@ export async function cloneRouteToEmpreendimento(
     await db.runAsync(
       `INSERT INTO templates (id, company_id, name, version, description, synced_at)
        VALUES (?, ?, ?, ?, ?, NULL)`,
-      [templateId, template.company_id, `${template.name} (cópia)`, template.version, template.description ?? null],
+      [templateId, template.company_id, `${template.name} - ${target.name}`, template.version, template.description ?? null],
     );
 
     const areas = await db.getAllAsync<any>(
@@ -331,7 +336,7 @@ export async function cloneRouteToEmpreendimento(
       `INSERT INTO routes
          (id, empreendimento_id, template_id, name, version, active, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
-      [routeIdValue, targetEmpreendimentoId, templateId, `${source.name} (cópia)`, source.version, now, now],
+      [routeIdValue, targetEmpreendimentoId, templateId, `Rotina de inspeção - ${target.name}`, source.version, now, now],
     );
 
     for (const stop of source.stops) {
@@ -340,7 +345,15 @@ export async function cloneRouteToEmpreendimento(
         `INSERT INTO route_stops
            (id, route_id, position, point_ref, name, x, y)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [newStopId, routeIdValue, stop.position, stop.pointRef, stop.name, stop.x, stop.y],
+        [
+          newStopId,
+          routeIdValue,
+          stop.position,
+          stop.position,
+          stop.areas.length === 1 ? `Área: ${stop.areas[0].areaName}` : `Parada ${stop.position}`,
+          0,
+          0,
+        ],
       );
       for (const area of stop.areas) {
         await db.runAsync(
