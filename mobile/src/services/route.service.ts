@@ -242,6 +242,23 @@ export async function setRouteAreaConfirmed(
   );
 }
 
+export async function countRouteInspections(
+  db: SQLiteDatabase,
+  routeIdValue: string,
+): Promise<number> {
+  const row = await db.getFirstAsync<{ count: number }>(
+    'SELECT COUNT(*) AS count FROM inspections WHERE route_id = ?',
+    [routeIdValue],
+  );
+  return Number(row?.count ?? 0);
+}
+
+export async function deleteRoute(db: SQLiteDatabase, routeIdValue: string): Promise<void> {
+  // inspections não possuem FK de exclusão para a rota: o snapshot de
+  // route_version/stop_name permanece no histórico mesmo após remover a rotina.
+  await db.runAsync('DELETE FROM routes WHERE id = ?', [routeIdValue]);
+}
+
 export async function moveRouteArea(
   db: SQLiteDatabase,
   areaId: string,

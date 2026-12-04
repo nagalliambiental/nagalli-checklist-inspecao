@@ -121,12 +121,15 @@ export default function NewInspectionScreen() {
         ...areaList.filter((area) => !routeAreaIds.has(area.id)),
       ];
       setAreas(orderedAreas);
-      // A rota define a ordem, não seleciona silenciosamente toda a vistoria.
-      // O inspetor ainda escolhe as áreas/itens antes de criar a vistoria.
+      // Uma rotina selecionada reaproveita automaticamente as áreas que foram
+      // configuradas nela; isso deixa a criação rápida e consistente.
+      const configuredAreaIds = new Set(
+        selectedRoute.stops.flatMap((stop) => stop.areas.map((area) => area.areaId)),
+      );
       const initial = new Set<string>();
-      if (preselect) {
-        const target = orderedAreas.find((area) => area.id === preselect);
-        for (const group of target?.groups ?? []) {
+      for (const area of orderedAreas) {
+        if (!configuredAreaIds.has(area.id) && area.id !== preselect) continue;
+        for (const group of area.groups) {
           for (const item of group.items) initial.add(item.id);
         }
       }

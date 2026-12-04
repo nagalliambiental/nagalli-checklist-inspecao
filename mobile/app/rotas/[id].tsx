@@ -5,7 +5,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../src/contexts/ThemeContext';
-import { addRouteStop, getRoute, moveRouteArea, moveRouteStop, setRouteAreaConfirmed, cloneRouteToEmpreendimento } from '../../src/services/route.service';
+import { addRouteStop, countRouteInspections, deleteRoute, getRoute, moveRouteArea, moveRouteStop, setRouteAreaConfirmed, cloneRouteToEmpreendimento } from '../../src/services/route.service';
 import { getEmpreendimentoService } from '../../src/services/empreendimento.service';
 import type { Empreendimento, InspectionRoute } from '../../src/types';
 
@@ -79,6 +79,25 @@ export default function RouteEditorScreen() {
     } catch (err) {
       Alert.alert('Falha ao clonar', err instanceof Error ? err.message : String(err));
     }
+  };
+
+  const removeRoute = async () => {
+    if (!route) return;
+    const count = await countRouteInspections(db, route.id);
+    const message = count > 0
+      ? `Esta rotina já foi usada em ${count} vistoria${count === 1 ? '' : 's'}. Excluí-la removerá a rotina das novas vistorias, mas preservará o histórico. Continuar?`
+      : 'Excluir esta rotina definitivamente? Esta ação não pode ser desfeita.';
+    Alert.alert('Excluir rotina', message, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Excluir rotina',
+        style: 'destructive',
+        onPress: async () => {
+          await deleteRoute(db, route.id);
+          router.back();
+        },
+      },
+    ]);
   };
 
   const usedAreaIds = new Set(route?.stops.flatMap((stop) => stop.areas.map((area) => area.areaId)) ?? []);
@@ -238,6 +257,10 @@ export default function RouteEditorScreen() {
           <Ionicons name="checkmark" size={18} color={colors.white} />
           <Text style={styles.saveButtonText}>Salvar rotina</Text>
         </Pressable>
+        <Pressable style={styles.deleteButton} onPress={removeRoute}>
+          <Ionicons name="trash-outline" size={16} color={colors.error} />
+          <Text style={[styles.deleteButtonText, { color: colors.error }]}>Excluir rotina</Text>
+        </Pressable>
       </View>
       <Modal visible={showNewStop} transparent animationType="fade" onRequestClose={() => setShowNewStop(false)}>
         <View style={styles.modalOverlay}>
@@ -332,6 +355,8 @@ const styles = StyleSheet.create({
   footer: { borderTopWidth: 1, padding: 16 },
   saveButton: { height: 46, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
   saveButtonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  deleteButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, marginTop: 6 },
+  deleteButtonText: { fontSize: 12.5, fontWeight: '600' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 18 },
   modalCard: { borderRadius: 14, padding: 16, gap: 8, maxHeight: '85%' },
   modalTitle: { fontSize: 18, fontWeight: '800' },
