@@ -9,7 +9,7 @@
     {
       "ordem": 1,
       "ponto": 1,
-      "nome": "Portaria (início)",
+      "nome": "Portaria (in\u00edcio)",
       "x": 725,
       "y": 585,
       "areas": []
@@ -17,18 +17,18 @@
     {
       "ordem": 2,
       "ponto": 2,
-      "nome": "Administração",
+      "nome": "Administra\u00e7\u00e3o",
       "x": 662,
       "y": 453,
       "areas": [
         {
           "areaId": "seed-area-0",
-          "nome": "RECEPÃ‡ÃƒO",
+          "nome": "RECEP\u00c7\u00c3O",
           "posicaoConfirmada": true
         },
         {
           "areaId": "seed-area-1",
-          "nome": "ESCRITÃ“RIO",
+          "nome": "ESCRIT\u00d3RIO",
           "posicaoConfirmada": true
         }
       ]
@@ -36,13 +36,13 @@
     {
       "ordem": 3,
       "ponto": 3,
-      "nome": "Refeitório",
+      "nome": "Refeit\u00f3rio",
       "x": 662,
       "y": 277,
       "areas": [
         {
           "areaId": "seed-area-2",
-          "nome": "REFEITÃ“RIO E COZINHA",
+          "nome": "REFEIT\u00d3RIO E COZINHA",
           "posicaoConfirmada": true
         }
       ]
@@ -64,13 +64,13 @@
     {
       "ordem": 5,
       "ponto": 7,
-      "nome": "Laboratório",
+      "nome": "Laborat\u00f3rio",
       "x": 453,
       "y": 339,
       "areas": [
         {
           "areaId": "seed-area-8",
-          "nome": "LABORATÃ“RIO",
+          "nome": "LABORAT\u00d3RIO",
           "posicaoConfirmada": true
         }
       ]
@@ -78,13 +78,13 @@
     {
       "ordem": 6,
       "ponto": 8,
-      "nome": "Escritório (antiga contabilidade)",
+      "nome": "Escrit\u00f3rio (antiga contabilidade)",
       "x": 355,
       "y": 323,
       "areas": [
         {
           "areaId": "seed-area-14",
-          "nome": "ESCRITÃ“RIO ANTIGA CONTABILIDADE",
+          "nome": "ESCRIT\u00d3RIO ANTIGA CONTABILIDADE",
           "posicaoConfirmada": true
         }
       ]
@@ -92,7 +92,7 @@
     {
       "ordem": 7,
       "ponto": 9,
-      "nome": "Oficina e escritório da transportadora",
+      "nome": "Oficina e escrit\u00f3rio da transportadora",
       "x": 301,
       "y": 240,
       "areas": [
@@ -103,7 +103,7 @@
         },
         {
           "areaId": "seed-area-15",
-          "nome": "ESCRITÃ“RIO TRANSPORTADORA",
+          "nome": "ESCRIT\u00d3RIO TRANSPORTADORA",
           "posicaoConfirmada": false
         }
       ]
@@ -117,7 +117,7 @@
       "areas": [
         {
           "areaId": "seed-area-18",
-          "nome": "ÁREA DE DESCANSO DE MOTORISTAS",
+          "nome": "\u00c1REA DE DESCANSO DE MOTORISTAS",
           "posicaoConfirmada": true
         }
       ]
@@ -125,13 +125,13 @@
     {
       "ordem": 9,
       "ponto": 11,
-      "nome": "Pátio de estacionamento",
+      "nome": "P\u00e1tio de estacionamento",
       "x": 183,
       "y": 288,
       "areas": [
         {
           "areaId": "seed-area-16",
-          "nome": "PÁTIO DE ESTACIONAMENTO",
+          "nome": "P\u00c1TIO DE ESTACIONAMENTO",
           "posicaoConfirmada": true
         }
       ]
@@ -139,13 +139,13 @@
     {
       "ordem": 10,
       "ponto": 5,
-      "nome": "Parque de tanques secundário",
+      "nome": "Parque de tanques secund\u00e1rio",
       "x": 483,
       "y": 443,
       "areas": [
         {
           "areaId": "seed-area-4",
-          "nome": "PARQUE DE TANQUES DE PRODUTOS (SECUNDÁRIO)",
+          "nome": "PARQUE DE TANQUES DE PRODUTOS (SECUND\u00c1RIO)",
           "posicaoConfirmada": true
         }
       ]
@@ -153,48 +153,48 @@
     {
       "ordem": 11,
       "ponto": 6,
-      "nome": "Fábrica / produção e áreas a posicionar",
+      "nome": "F\u00e1brica / produ\u00e7\u00e3o e \u00e1reas a posicionar",
       "x": 579,
       "y": 488,
       "areas": [
         {
           "areaId": "seed-area-5",
-          "nome": "FÁBRICA (produção / carga e descarga)",
+          "nome": "F\u00c1BRICA (produ\u00e7\u00e3o / carga e descarga)",
           "posicaoConfirmada": true
         },
         {
           "areaId": "seed-area-13",
-          "nome": "VESTIÁRIO DA FÁBRICA",
+          "nome": "VESTI\u00c1RIO DA F\u00c1BRICA",
           "posicaoConfirmada": false
         },
         {
           "areaId": "seed-area-6",
-          "nome": "ARMAZÃ‰M DE PÃ“ DE BORRACHA",
+          "nome": "ARMAZ\u00c9M DE P\u00d3 DE BORRACHA",
           "posicaoConfirmada": false
         },
         {
           "areaId": "seed-area-9",
-          "nome": "ÁREA DE CALDEIRAS",
+          "nome": "\u00c1REA DE CALDEIRAS",
           "posicaoConfirmada": false
         },
         {
           "areaId": "seed-area-10",
-          "nome": "OFICINA DE MANUTENÃ‡ÃƒO DA CALDEIRA",
+          "nome": "OFICINA DE MANUTEN\u00c7\u00c3O DA CALDEIRA",
           "posicaoConfirmada": false
         },
         {
           "areaId": "seed-area-11",
-          "nome": "ÃREA DE MANUTENÃ‡ÃƒO MECÃ‚NICA",
+          "nome": "\u00c1REA DE MANUTEN\u00c7\u00c3O MEC\u00c2NICA",
           "posicaoConfirmada": false
         },
         {
           "areaId": "seed-area-12",
-          "nome": "PONTO DE ABASTECIMENTO DE COMBUSTÍVEIS",
+          "nome": "PONTO DE ABASTECIMENTO DE COMBUST\u00cdVEIS",
           "posicaoConfirmada": false
         },
         {
           "areaId": "seed-area-7",
-          "nome": "CENTRAL DE RESÃDUOS PERIGOSOS E CAÃ‡AMBAS",
+          "nome": "CENTRAL DE RES\u00cdDUOS PERIGOSOS E CA\u00c7AMBAS",
           "posicaoConfirmada": false
         }
       ]

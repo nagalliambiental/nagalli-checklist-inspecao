@@ -181,6 +181,19 @@ export async function listRoutesForEmpreendimento(
   return routes;
 }
 
+export async function getLastUsedRouteId(
+  db: SQLiteDatabase,
+  empreendimentoId: string,
+): Promise<string | null> {
+  const row = await db.getFirstAsync<{ route_id: string }>(
+    `SELECT route_id FROM inspections
+     WHERE empreendimento_id = ? AND route_id IS NOT NULL
+     ORDER BY created_at DESC LIMIT 1`,
+    [empreendimentoId],
+  );
+  return row?.route_id ?? null;
+}
+
 export async function getRoute(
   db: SQLiteDatabase,
   routeIdValue: string,

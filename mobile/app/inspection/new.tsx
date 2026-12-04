@@ -17,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { getInspectionService } from '../../src/services/inspection.service';
 import { getEmpreendimentoService } from '../../src/services/empreendimento.service';
 import { getInspectorName } from '../../src/services/settings.service';
-import { listRoutesForEmpreendimento } from '../../src/services/route.service';
+import { getLastUsedRouteId, listRoutesForEmpreendimento } from '../../src/services/route.service';
 import { LOCAL_USER } from '../../src/constants/user';
 import { useTheme } from '../../src/contexts/ThemeContext';
 import { AppLogo } from '../../src/components/AppHeader';
@@ -91,9 +91,14 @@ export default function NewInspectionScreen() {
       Alert.alert('Escolha a rotina', 'Este empreendimento possui mais de uma rotina ativa.');
       return;
     }
-    listRoutesForEmpreendimento(db, selectedEmp.id).then((routeList) => {
+    Promise.all([
+      listRoutesForEmpreendimento(db, selectedEmp.id),
+      getLastUsedRouteId(db, selectedEmp.id),
+    ]).then(([routeList, lastRouteId]) => {
       setRoutes(routeList);
-      if (routeList.length === 1) setSelectedRoute(routeList[0]);
+      const lastUsed = lastRouteId ? routeList.find((route) => route.id === lastRouteId) : undefined;
+      if (lastUsed) setSelectedRoute(lastUsed);
+      else if (routeList.length === 1) setSelectedRoute(routeList[0]);
       else if (!routeList.some((route) => route.id === selectedRoute?.id)) setSelectedRoute(null);
     });
   }, [db, selectedEmp]);
