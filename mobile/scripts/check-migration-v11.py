@@ -103,10 +103,11 @@ def main() -> None:
     assert before == after, (before, after)
 
     route = json.loads(ROUTE.read_text(encoding="utf-8"))
-    assert route["inicio"] == route["fim"] == 1
-    assert len(route["paradas"]) == 12
+    assert route["inicio"] == 1
+    assert route["fim"] == 11
+    assert len(route["paradas"]) == 11
     assert route["paradas"][0]["nome"].startswith("Portaria")
-    assert route["paradas"][-1]["nome"].startswith("Portaria")
+    assert not route["paradas"][-1]["nome"].startswith("Portaria")
     assert sum(len(stop["areas"]) for stop in route["paradas"]) == 19
 
     db.execute(
@@ -146,7 +147,7 @@ def main() -> None:
             )
 
     assert db.execute("SELECT COUNT(*) FROM routes").fetchone()[0] == 1
-    assert db.execute("SELECT COUNT(*) FROM route_stops").fetchone()[0] == 12
+    assert db.execute("SELECT COUNT(*) FROM route_stops").fetchone()[0] == 11
     assert db.execute("SELECT COUNT(*) FROM route_stop_areas").fetchone()[0] == 19
     assert db.execute("SELECT COUNT(*) FROM route_stop_areas WHERE confirmed = 0").fetchone()[0] > 0
     print("OK: migração v10->v11 preservou dados e a rota CBB foi validada.")

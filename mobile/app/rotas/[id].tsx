@@ -180,7 +180,7 @@ export default function RouteEditorScreen() {
             </View>
 
             {stop.areas.length === 0 ? (
-              <Text style={[styles.noAreas, { color: colors.textLight }]}>Sem áreas — ponto de início/fim.</Text>
+              <Text style={[styles.noAreas, { color: colors.textLight }]}>Sem áreas vinculadas a esta parada.</Text>
             ) : (
               stop.areas.map((area) => (
                 <View
