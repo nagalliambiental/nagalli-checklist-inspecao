@@ -382,36 +382,54 @@ export async function createRouteForEmpreendimento(
   templateId: string,
   name: string,
 ): Promise<string> {
-  const areas = await db.getAllAsync<any>(
-    `SELECT * FROM template_areas WHERE template_id = ? ORDER BY position`,
-    [templateId],
-  );
-  if (areas.length === 0) throw new Error('O template não possui áreas.');
   const id = `route_${Crypto.randomUUID()}`;
   const now = Date.now();
+  await db.runAsync(
+    `INSERT INTO routes
+       (id, empreendimento_id, template_id, name, version, active, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 1, 1, ?, ?)`,
+    [id, empreendimentoId, templateId, name.trim(), now, now],
+  );
+  return id;
+}
+
+export async function addRouteStop(
+  db: SQLiteDatabase,
+  routeIdValue: string,
+  name: string,
+  areaIds: string[],
+): Promise<void> {
+  const route = await db.getFirstAsync<{ template_id: string }>(
+    'SELECT template_id FROM routes WHERE id = ?',
+    [routeIdValue],
+  );
+  if (!route) throw new Error('Rotina não encontrada.');
+  const positionRow = await db.getFirstAsync<{ maxPosition: number }>(
+    'SELECT COALESCE(MAX(position), 0) AS maxPosition FROM route_stops WHERE route_id = ?',
+    [routeIdValue],
+  );
+  const position = Number(positionRow?.maxPosition ?? 0) + 1;
+  const stopId = `${routeIdValue}_stop_${Crypto.randomUUID()}`;
+  const areas = areaIds.length
+    ? await db.getAllAsync<{ id: string; name: string }>(
+        `SELECT id, name FROM template_areas WHERE template_id = ?
+         AND id IN (${areaIds.map(() => '?').join(', ')})`,
+        [route.template_id, ...areaIds],
+      )
+    : [];
   await db.withTransactionAsync(async () => {
     await db.runAsync(
-      `INSERT INTO routes
-         (id, empreendimento_id, template_id, name, version, active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 1, 1, ?, ?)`,
-      [id, empreendimentoId, templateId, name.trim(), now, now],
+      `INSERT INTO route_stops (id, route_id, position, point_ref, name, x, y)
+       VALUES (?, ?, ?, ?, ?, 0, 0)`,
+      [stopId, routeIdValue, position, position, name.trim() || `Parada ${position}`],
     );
     for (let index = 0; index < areas.length; index += 1) {
-      const area = areas[index];
-      const stopId = `${id}_stop_${index + 1}`;
       await db.runAsync(
-        `INSERT INTO route_stops
-           (id, route_id, position, point_ref, name, x, y)
-         VALUES (?, ?, ?, ?, ?, 0, 0)`,
-        [stopId, id, index + 1, index + 1, area.name],
-      );
-      await db.runAsync(
-        `INSERT INTO route_stop_areas
-           (stop_id, area_id, area_name, position, confirmed)
-         VALUES (?, ?, ?, 0, 0)`,
-        [stopId, area.id, area.name],
+        `INSERT INTO route_stop_areas (stop_id, area_id, area_name, position, confirmed)
+         VALUES (?, ?, ?, ?, 0)`,
+        [stopId, areas[index].id, areas[index].name, index],
       );
     }
+    await db.runAsync('UPDATE routes SET updated_at = ? WHERE id = ?', [Date.now(), routeIdValue]);
   });
-  return id;
 }

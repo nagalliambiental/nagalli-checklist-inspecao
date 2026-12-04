@@ -52,7 +52,7 @@ export default function NewRouteScreen() {
           <View>
             <Text style={[styles.title, { color: colors.text }]}>Nova rotina de inspeção</Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              A ordem inicial será criada a partir das áreas do checklist.
+              A rotina começa vazia. Depois você cria os pontos e escolhe as áreas do checklist.
             </Text>
           </View>
         </View>

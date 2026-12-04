@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../src/contexts/ThemeContext';
-import { getRoute, moveRouteArea, moveRouteStop, setRouteAreaConfirmed, cloneRouteToEmpreendimento } from '../../src/services/route.service';
+import { addRouteStop, getRoute, moveRouteArea, moveRouteStop, setRouteAreaConfirmed, cloneRouteToEmpreendimento } from '../../src/services/route.service';
 import { getEmpreendimentoService } from '../../src/services/empreendimento.service';
 import type { Empreendimento, InspectionRoute } from '../../src/types';
 
@@ -19,11 +19,22 @@ export default function RouteEditorScreen() {
   const [movingArea, setMovingArea] = useState<{ stopId: string; areaId: string; areaName: string } | null>(null);
   const [cloneTargets, setCloneTargets] = useState<Empreendimento[]>([]);
   const [showCloneTargets, setShowCloneTargets] = useState(false);
+  const [showNewStop, setShowNewStop] = useState(false);
+  const [newStopName, setNewStopName] = useState('');
+  const [templateAreas, setTemplateAreas] = useState<{ id: string; name: string }[]>([]);
+  const [selectedAreaIds, setSelectedAreaIds] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     if (!id) return;
     const data = await getRoute(db, id);
     setRoute(data);
+    if (data) {
+      const areas = await db.getAllAsync<{ id: string; name: string }>(
+        'SELECT id, name FROM template_areas WHERE template_id = ? ORDER BY position',
+        [data.templateId],
+      );
+      setTemplateAreas(areas);
+    }
     setLoading(false);
   }, [db, id]);
 
@@ -70,6 +81,21 @@ export default function RouteEditorScreen() {
     }
   };
 
+  const usedAreaIds = new Set(route?.stops.flatMap((stop) => stop.areas.map((area) => area.areaId)) ?? []);
+
+  const createStop = async () => {
+    if (!route) return;
+    try {
+      await addRouteStop(db, route.id, newStopName, selectedAreaIds);
+      setNewStopName('');
+      setSelectedAreaIds([]);
+      setShowNewStop(false);
+      await load();
+    } catch (err) {
+      Alert.alert('Falha ao criar parada', err instanceof Error ? err.message : String(err));
+    }
+  };
+
   if (loading) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -107,6 +133,10 @@ export default function RouteEditorScreen() {
             A ordem organiza a vistoria, mas não bloqueia a navegação. Coordenadas do croqui ficam somente como referência.
           </Text>
         </View>
+        <Pressable style={[styles.newStopButton, { borderColor: colors.primary }]} onPress={() => setShowNewStop(true)}>
+          <Ionicons name="add-circle-outline" size={18} color={colors.primary} />
+          <Text style={[styles.newStopText, { color: colors.primary }]}>Nova parada</Text>
+        </Pressable>
 
         {route.stops.map((stop, index) => (
           <View key={stop.id} style={[styles.stopCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -209,6 +239,48 @@ export default function RouteEditorScreen() {
           <Text style={styles.saveButtonText}>Salvar rotina</Text>
         </Pressable>
       </View>
+      <Modal visible={showNewStop} transparent animationType="fade" onRequestClose={() => setShowNewStop(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Nova parada</Text>
+            <TextInput
+              value={newStopName}
+              onChangeText={setNewStopName}
+              placeholder="Ex.: Área administrativa"
+              placeholderTextColor={colors.textLight}
+              style={[styles.modalInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+            />
+            <Text style={[styles.modalLabel, { color: colors.textSecondary }]}>Áreas do checklist</Text>
+            {templateAreas.map((area) => {
+              const used = usedAreaIds.has(area.id);
+              const selected = selectedAreaIds.includes(area.id);
+              return (
+                <Pressable
+                  key={area.id}
+                  disabled={used}
+                  onPress={() => setSelectedAreaIds((current) => selected ? current.filter((id) => id !== area.id) : [...current, area.id])}
+                  style={[styles.areaChoice, used && styles.areaChoiceDisabled]}
+                >
+                  <Ionicons
+                    name={selected ? 'checkbox' : used ? 'lock-closed-outline' : 'square-outline'}
+                    size={18}
+                    color={selected ? colors.primary : colors.textLight}
+                  />
+                  <Text style={[styles.areaChoiceText, { color: used ? colors.textLight : colors.text }]}>{area.name}</Text>
+                </Pressable>
+              );
+            })}
+            <View style={styles.modalActions}>
+              <Pressable onPress={() => setShowNewStop(false)} style={[styles.modalCancel, { borderColor: colors.border }]}>
+                <Text style={[styles.modalCancelText, { color: colors.text }]}>Cancelar</Text>
+              </Pressable>
+              <Pressable onPress={createStop} style={[styles.modalSave, { backgroundColor: colors.primary }]}>
+                <Text style={styles.modalSaveText}>Adicionar</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -224,6 +296,8 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 12.5, marginTop: 2 },
   info: { flexDirection: 'row', gap: 8, borderWidth: 1, borderRadius: 10, padding: 11 },
   infoText: { flex: 1, fontSize: 12, lineHeight: 17 },
+  newStopButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderWidth: 1.5, borderRadius: 10, paddingVertical: 10 },
+  newStopText: { fontSize: 13.5, fontWeight: '700' },
   stopCard: { borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
   stopTop: { flexDirection: 'row', alignItems: 'center', padding: 12, gap: 10 },
   stopNumber: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
@@ -251,4 +325,17 @@ const styles = StyleSheet.create({
   footer: { borderTopWidth: 1, padding: 16 },
   saveButton: { height: 46, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
   saveButtonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 18 },
+  modalCard: { borderRadius: 14, padding: 16, gap: 8, maxHeight: '85%' },
+  modalTitle: { fontSize: 18, fontWeight: '800' },
+  modalInput: { borderWidth: 1, borderRadius: 9, height: 44, paddingHorizontal: 11, fontSize: 14 },
+  modalLabel: { fontSize: 12.5, fontWeight: '600', marginTop: 4 },
+  areaChoice: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7 },
+  areaChoiceDisabled: { opacity: 0.5 },
+  areaChoiceText: { flex: 1, fontSize: 13 },
+  modalActions: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  modalCancel: { flex: 1, borderWidth: 1.5, borderRadius: 9, paddingVertical: 11, alignItems: 'center' },
+  modalCancelText: { fontSize: 14, fontWeight: '600' },
+  modalSave: { flex: 1, borderRadius: 9, paddingVertical: 11, alignItems: 'center' },
+  modalSaveText: { color: '#fff', fontSize: 14, fontWeight: '700' },
 });
