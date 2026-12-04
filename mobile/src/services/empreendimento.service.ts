@@ -167,6 +167,34 @@ export class EmpreendimentoService {
     );
     return row ? Number(row.n) : 0;
   }
+
+  async delete(id: string): Promise<void> {
+    const count = await this.countInspections(id);
+    if (count > 0) {
+      throw new Error('Este empreendimento possui vistorias e não pode ser excluído sem confirmação explícita.');
+    }
+    await this.db.withTransactionAsync(async () => {
+      await this.db.runAsync(
+        `DELETE FROM routes WHERE empreendimento_id = ?`,
+        [id],
+      );
+      await this.db.runAsync(`DELETE FROM empreendimentos WHERE id = ?`, [id]);
+    });
+  }
+
+  async deleteWithHistory(id: string): Promise<void> {
+    await this.db.withTransactionAsync(async () => {
+      await this.db.runAsync(
+        `DELETE FROM inspections WHERE empreendimento_id = ?`,
+        [id],
+      );
+      await this.db.runAsync(
+        `DELETE FROM routes WHERE empreendimento_id = ?`,
+        [id],
+      );
+      await this.db.runAsync(`DELETE FROM empreendimentos WHERE id = ?`, [id]);
+    });
+  }
 }
 
 let instance: EmpreendimentoService | null = null;

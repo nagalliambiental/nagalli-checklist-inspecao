@@ -66,6 +66,56 @@ export default function EmpreendimentosScreen() {
     );
   };
 
+  const deleteEmpreendimento = (emp: Empreendimento) => {
+    const n = counts[emp.id] ?? 0;
+    if (n === 0) {
+      Alert.alert(
+        'Excluir empreendimento',
+        `Excluir "${emp.name}" definitivamente? Esta ação não pode ser desfeita.`,
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          {
+            text: 'Excluir',
+            style: 'destructive',
+            onPress: async () => {
+              await getEmpreendimentoService(db).delete(emp.id);
+              await load();
+            },
+          },
+        ],
+      );
+      return;
+    }
+
+    Alert.alert(
+      'ATENÇÃO: apagar tudo',
+      `"${emp.name}" possui ${n} vistoria${n === 1 ? '' : 's'} registrada${n === 1 ? '' : 's'}.\n\nExcluir este empreendimento apagará permanentemente:\n• todas as vistorias;\n• respostas, observações e fotos locais;\n• não conformidades e planos de ação;\n• rotinas vinculadas.\n\nEsta ação não pode ser desfeita. Faça um backup antes de continuar.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Continuar',
+          style: 'destructive',
+          onPress: () =>
+            Alert.alert(
+              'Confirmação final',
+              `Digite mentalmente: apagar ${emp.name}. Deseja realmente excluir todo o histórico?`,
+              [
+                { text: 'Não excluir', style: 'cancel' },
+                {
+                  text: 'APAGAR TODO O HISTÓRICO',
+                  style: 'destructive',
+                  onPress: async () => {
+                    await getEmpreendimentoService(db).deleteWithHistory(emp.id);
+                    await load();
+                  },
+                },
+              ],
+            ),
+        },
+      ],
+    );
+  };
+
   const renderItem = ({ item }: { item: Empreendimento }) => {
     const n = counts[item.id] ?? 0;
     return (
@@ -113,6 +163,9 @@ export default function EmpreendimentosScreen() {
             style={styles.iconBtn}
           >
             <Ionicons name="pencil" size={19} color={colors.textSecondary} />
+          </Pressable>
+          <Pressable onPress={() => deleteEmpreendimento(item)} hitSlop={8} style={styles.iconBtn}>
+            <Ionicons name="trash-outline" size={19} color={colors.error} />
           </Pressable>
         </View>
       </View>
