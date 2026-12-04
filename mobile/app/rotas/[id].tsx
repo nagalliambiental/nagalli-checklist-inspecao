@@ -251,25 +251,32 @@ export default function RouteEditorScreen() {
               style={[styles.modalInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
             />
             <Text style={[styles.modalLabel, { color: colors.textSecondary }]}>Áreas do checklist</Text>
-            {templateAreas.map((area) => {
-              const used = usedAreaIds.has(area.id);
-              const selected = selectedAreaIds.includes(area.id);
-              return (
-                <Pressable
-                  key={area.id}
-                  disabled={used}
-                  onPress={() => setSelectedAreaIds((current) => selected ? current.filter((id) => id !== area.id) : [...current, area.id])}
-                  style={[styles.areaChoice, used && styles.areaChoiceDisabled]}
-                >
-                  <Ionicons
-                    name={selected ? 'checkbox' : used ? 'lock-closed-outline' : 'square-outline'}
-                    size={18}
-                    color={selected ? colors.primary : colors.textLight}
-                  />
-                  <Text style={[styles.areaChoiceText, { color: used ? colors.textLight : colors.text }]}>{area.name}</Text>
-                </Pressable>
-              );
-            })}
+            <ScrollView
+              style={styles.modalAreaList}
+              contentContainerStyle={styles.modalAreaContent}
+              nestedScrollEnabled
+              keyboardShouldPersistTaps="handled"
+            >
+              {templateAreas.map((area) => {
+                const used = usedAreaIds.has(area.id);
+                const selected = selectedAreaIds.includes(area.id);
+                return (
+                  <Pressable
+                    key={area.id}
+                    disabled={used}
+                    onPress={() => setSelectedAreaIds((current) => selected ? current.filter((id) => id !== area.id) : [...current, area.id])}
+                    style={[styles.areaChoice, used && styles.areaChoiceDisabled]}
+                  >
+                    <Ionicons
+                      name={selected ? 'checkbox' : used ? 'lock-closed-outline' : 'square-outline'}
+                      size={18}
+                      color={selected ? colors.primary : colors.textLight}
+                    />
+                    <Text style={[styles.areaChoiceText, { color: used ? colors.textLight : colors.text }]}>{area.name}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
             <View style={styles.modalActions}>
               <Pressable onPress={() => setShowNewStop(false)} style={[styles.modalCancel, { borderColor: colors.border }]}>
                 <Text style={[styles.modalCancelText, { color: colors.text }]}>Cancelar</Text>
@@ -330,6 +337,8 @@ const styles = StyleSheet.create({
   modalTitle: { fontSize: 18, fontWeight: '800' },
   modalInput: { borderWidth: 1, borderRadius: 9, height: 44, paddingHorizontal: 11, fontSize: 14 },
   modalLabel: { fontSize: 12.5, fontWeight: '600', marginTop: 4 },
+  modalAreaList: { maxHeight: 360, flexGrow: 0 },
+  modalAreaContent: { paddingBottom: 4 },
   areaChoice: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7 },
   areaChoiceDisabled: { opacity: 0.5 },
   areaChoiceText: { flex: 1, fontSize: 13 },
